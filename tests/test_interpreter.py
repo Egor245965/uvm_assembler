@@ -187,19 +187,59 @@ class TestInterpreterStage3(unittest.TestCase):
         self.assertEqual(data_memory[100], 55)
         self.assertEqual(accumulator, 55)
 
-    def test_ge_not_implemented_stage3(self):
+    def test_execute_ge_true(self):
         instruction = {
             "command": "ge",
             "A": 1,
             "B": 100,
         }
+        data_memory = {
+            100: 10,
+        }
 
-        with self.assertRaises(ValueError):
-            execute_instruction(
-                instruction,
-                10,
-                {},
-            )
+        result = execute_instruction(
+            instruction,
+            15,
+            data_memory,
+        )
+
+        self.assertEqual(result, 1)
+
+    def test_execute_ge_false(self):
+        instruction = {
+            "command": "ge",
+            "A": 1,
+            "B": 100,
+        }
+        data_memory = {
+            100: 10,
+        }
+
+        result = execute_instruction(
+            instruction,
+            5,
+            data_memory,
+        )
+
+        self.assertEqual(result, 0)
+
+    def test_execute_ge_equal(self):
+        instruction = {
+            "command": "ge",
+            "A": 1,
+            "B": 100,
+        }
+        data_memory = {
+            100: 10,
+        }
+
+        result = execute_instruction(
+            instruction,
+            10,
+            data_memory,
+        )
+
+        self.assertEqual(result, 1)
 
     def test_copy_array_program(self):
         values = [

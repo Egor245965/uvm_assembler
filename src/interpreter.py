@@ -146,8 +146,17 @@ def execute_instruction(
         data_memory[operand] = accumulator
         return accumulator
 
+    if command == "ge":
+        second_operand = data_memory.get(
+            operand,
+            0,
+        )
+        return int(
+            accumulator >= second_operand
+        )
+
     raise ValueError(
-        f"Команда {command} будет реализована на Этапе 4"
+        f"Неизвестная команда: {command}"
     )
 
 

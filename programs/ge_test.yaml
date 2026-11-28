@@ -1,0 +1,45 @@
+commands:
+  - command: load_const
+    value: 10
+
+  - command: write_mem
+    address: 100
+
+  - command: load_const
+    value: 15
+
+  - command: ge
+    address: 100
+
+  - command: write_mem
+    address: 200
+
+  - command: load_const
+    value: 10
+
+  - command: write_mem
+    address: 101
+
+  - command: load_const
+    value: 5
+
+  - command: ge
+    address: 101
+
+  - command: write_mem
+    address: 201
+
+  - command: load_const
+    value: 10
+
+  - command: write_mem
+    address: 102
+
+  - command: load_const
+    value: 10
+
+  - command: ge
+    address: 102
+
+  - command: write_mem
+    address: 202

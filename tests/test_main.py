@@ -440,5 +440,6 @@ class TestAssemblerStage2(unittest.TestCase):
         with self.assertRaises(ValueError):
             translate_command(command)
 
+
 if __name__ == "__main__":
     unittest.main()
