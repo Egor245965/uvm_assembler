@@ -1,0 +1,12 @@
+commands:
+  - command: load_const
+    value: 548
+
+  - command: read_mem
+    address: 742
+
+  - command: write_mem
+    address: 39
+
+  - command: ge
+    address: 989
