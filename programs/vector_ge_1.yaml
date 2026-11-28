@@ -1,0 +1,156 @@
+commands:
+  # Первый вектор
+  - command: load_const
+    value: 5
+  - command: write_mem
+    address: 100
+
+  - command: load_const
+    value: 12
+  - command: write_mem
+    address: 101
+
+  - command: load_const
+    value: 7
+  - command: write_mem
+    address: 102
+
+  - command: load_const
+    value: 20
+  - command: write_mem
+    address: 103
+
+  - command: load_const
+    value: 9
+  - command: write_mem
+    address: 104
+
+  - command: load_const
+    value: 3
+  - command: write_mem
+    address: 105
+
+  - command: load_const
+    value: 15
+  - command: write_mem
+    address: 106
+
+  - command: load_const
+    value: 8
+  - command: write_mem
+    address: 107
+
+  - command: load_const
+    value: 11
+  - command: write_mem
+    address: 108
+
+  # Второй вектор
+  - command: load_const
+    value: 10
+  - command: write_mem
+    address: 200
+
+  - command: load_const
+    value: 12
+  - command: write_mem
+    address: 201
+
+  - command: load_const
+    value: 4
+  - command: write_mem
+    address: 202
+
+  - command: load_const
+    value: 25
+  - command: write_mem
+    address: 203
+
+  - command: load_const
+    value: 9
+  - command: write_mem
+    address: 204
+
+  - command: load_const
+    value: 1
+  - command: write_mem
+    address: 205
+
+  - command: load_const
+    value: 16
+  - command: write_mem
+    address: 206
+
+  - command: load_const
+    value: 8
+  - command: write_mem
+    address: 207
+
+  - command: load_const
+    value: 5
+  - command: write_mem
+    address: 208
+
+  # A[i] >= B[i], результат записывается обратно в A
+  - command: read_mem
+    address: 100
+  - command: ge
+    address: 200
+  - command: write_mem
+    address: 100
+
+  - command: read_mem
+    address: 101
+  - command: ge
+    address: 201
+  - command: write_mem
+    address: 101
+
+  - command: read_mem
+    address: 102
+  - command: ge
+    address: 202
+  - command: write_mem
+    address: 102
+
+  - command: read_mem
+    address: 103
+  - command: ge
+    address: 203
+  - command: write_mem
+    address: 103
+
+  - command: read_mem
+    address: 104
+  - command: ge
+    address: 204
+  - command: write_mem
+    address: 104
+
+  - command: read_mem
+    address: 105
+  - command: ge
+    address: 205
+  - command: write_mem
+    address: 105
+
+  - command: read_mem
+    address: 106
+  - command: ge
+    address: 206
+  - command: write_mem
+    address: 106
+
+  - command: read_mem
+    address: 107
+  - command: ge
+    address: 207
+  - command: write_mem
+    address: 107
+
+  - command: read_mem
+    address: 108
+  - command: ge
+    address: 208
+  - command: write_mem
+    address: 108
