@@ -3,16 +3,25 @@ import tempfile
 import unittest
 
 from src.main import (
+    ADDRESS_BITS,
+    CONST_BITS,
+    INSTRUCTION_SIZE,
     MAX_ADDRESS,
     MAX_CONST,
+    assemble_program,
+    bit_mask,
+    encode_command,
+    format_bytes,
     load_yaml_program,
+    max_value_for_bits,
     translate_command,
     translate_program,
     validate_operand,
+    write_binary,
 )
 
 
-class TestAssemblerStage1(unittest.TestCase):
+class TestAssemblerStage2(unittest.TestCase):
     def test_load_const(self):
         command = {
             "command": "load_const",
@@ -157,6 +166,260 @@ class TestAssemblerStage1(unittest.TestCase):
                         "value": 548,
                     }
                 ],
+            )
+        finally:
+            os.remove(path)
+
+    def test_max_value_for_const_bits(self):
+        result = max_value_for_bits(
+            CONST_BITS
+        )
+
+        self.assertEqual(result, MAX_CONST)
+
+    def test_max_value_for_address_bits(self):
+        result = max_value_for_bits(
+            ADDRESS_BITS
+        )
+
+        self.assertEqual(result, MAX_ADDRESS)
+
+    def test_opcode_bit_mask(self):
+        self.assertEqual(
+            bit_mask(5),
+            31,
+        )
+
+    def test_load_const_machine_code(self):
+        command = {
+            "command": "load_const",
+            "A": 10,
+            "B": 548,
+        }
+
+        result = encode_command(command)
+
+        self.assertEqual(
+            result,
+            bytes(
+                [
+                    0x8A,
+                    0x44,
+                    0x00,
+                    0x00,
+                    0x00,
+                ]
+            ),
+        )
+
+    def test_read_mem_machine_code(self):
+        command = {
+            "command": "read_mem",
+            "A": 7,
+            "B": 742,
+        }
+
+        result = encode_command(command)
+
+        self.assertEqual(
+            result,
+            bytes(
+                [
+                    0xC7,
+                    0x5C,
+                    0x00,
+                    0x00,
+                    0x00,
+                ]
+            ),
+        )
+
+    def test_write_mem_machine_code(self):
+        command = {
+            "command": "write_mem",
+            "A": 16,
+            "B": 39,
+        }
+
+        result = encode_command(command)
+
+        self.assertEqual(
+            result,
+            bytes(
+                [
+                    0xF0,
+                    0x04,
+                    0x00,
+                    0x00,
+                    0x00,
+                ]
+            ),
+        )
+
+    def test_ge_machine_code(self):
+        command = {
+            "command": "ge",
+            "A": 1,
+            "B": 989,
+        }
+
+        result = encode_command(command)
+
+        self.assertEqual(
+            result,
+            bytes(
+                [
+                    0xA1,
+                    0x7B,
+                    0x00,
+                    0x00,
+                    0x00,
+                ]
+            ),
+        )
+
+    def test_instruction_size(self):
+        command = {
+            "command": "load_const",
+            "A": 10,
+            "B": 548,
+        }
+
+        result = encode_command(command)
+
+        self.assertEqual(
+            len(result),
+            INSTRUCTION_SIZE,
+        )
+
+    def test_little_endian_order(self):
+        command = {
+            "command": "load_const",
+            "A": 10,
+            "B": 548,
+        }
+
+        result = encode_command(command)
+
+        self.assertEqual(result[0], 0x8A)
+        self.assertEqual(result[1], 0x44)
+
+    def test_assemble_program_size(self):
+        program = [
+            {
+                "command": "load_const",
+                "A": 10,
+                "B": 548,
+            },
+            {
+                "command": "read_mem",
+                "A": 7,
+                "B": 742,
+            },
+            {
+                "command": "write_mem",
+                "A": 16,
+                "B": 39,
+            },
+            {
+                "command": "ge",
+                "A": 1,
+                "B": 989,
+            },
+        ]
+
+        result = assemble_program(program)
+
+        self.assertEqual(
+            len(result),
+            20,
+        )
+
+    def test_assemble_program_bytes(self):
+        program = [
+            {
+                "command": "load_const",
+                "A": 10,
+                "B": 548,
+            },
+            {
+                "command": "read_mem",
+                "A": 7,
+                "B": 742,
+            },
+        ]
+
+        result = assemble_program(program)
+
+        expected = bytes(
+            [
+                0x8A,
+                0x44,
+                0x00,
+                0x00,
+                0x00,
+                0xC7,
+                0x5C,
+                0x00,
+                0x00,
+                0x00,
+            ]
+        )
+
+        self.assertEqual(
+            result,
+            expected,
+        )
+
+    def test_format_bytes(self):
+        machine_code = bytes(
+            [
+                0x8A,
+                0x44,
+                0x00,
+            ]
+        )
+
+        result = format_bytes(
+            machine_code
+        )
+
+        self.assertEqual(
+            result,
+            "0x8A, 0x44, 0x00",
+        )
+
+    def test_write_binary(self):
+        machine_code = bytes(
+            [
+                0x8A,
+                0x44,
+                0x00,
+                0x00,
+                0x00,
+            ]
+        )
+
+        with tempfile.NamedTemporaryFile(
+            delete=False,
+        ) as file:
+            path = file.name
+
+        try:
+            write_binary(
+                path,
+                machine_code,
+            )
+
+            with open(
+                path,
+                "rb",
+            ) as file:
+                result = file.read()
+
+            self.assertEqual(
+                result,
+                machine_code,
             )
         finally:
             os.remove(path)

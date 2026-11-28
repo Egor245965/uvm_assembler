@@ -9,8 +9,11 @@ READ_MEM_OPCODE = 7
 WRITE_MEM_OPCODE = 16
 GE_OPCODE = 1
 
+OPCODE_BITS = 5
 CONST_BITS = 30
 ADDRESS_BITS = 20
+INSTRUCTION_SIZE = 5
+MIN_OPERAND = 0
 
 MAX_CONST = (1 << CONST_BITS) - 1
 MAX_ADDRESS = (1 << ADDRESS_BITS) - 1
@@ -19,22 +22,22 @@ COMMAND_SPECS = {
     "load_const": {
         "opcode": LOAD_CONST_OPCODE,
         "operand": "value",
-        "max_value": MAX_CONST,
+        "bits": CONST_BITS,
     },
     "read_mem": {
         "opcode": READ_MEM_OPCODE,
         "operand": "address",
-        "max_value": MAX_ADDRESS,
+        "bits": ADDRESS_BITS,
     },
     "write_mem": {
         "opcode": WRITE_MEM_OPCODE,
         "operand": "address",
-        "max_value": MAX_ADDRESS,
+        "bits": ADDRESS_BITS,
     },
     "ge": {
         "opcode": GE_OPCODE,
         "operand": "address",
-        "max_value": MAX_ADDRESS,
+        "bits": ADDRESS_BITS,
     },
 }
 
@@ -43,25 +46,21 @@ def create_parser():
     parser = argparse.ArgumentParser(
         description="Ассемблер учебной виртуальной машины"
     )
-
     parser.add_argument(
         "--source",
         required=True,
         help="Путь к YAML-файлу программы",
     )
-
     parser.add_argument(
         "--output",
         required=True,
         help="Путь к двоичному файлу-результату",
     )
-
     parser.add_argument(
         "--test-mode",
         action="store_true",
-        help="Вывести внутреннее представление",
+        help="Вывести машинный код в байтовом формате",
     )
-
     return parser
 
 
@@ -106,13 +105,17 @@ def load_yaml_program(path):
     return commands
 
 
+def max_value_for_bits(bits):
+    return (1 << bits) - 1
+
+
 def validate_operand(value, max_value):
     if not isinstance(value, int):
         raise ValueError(
             "Операнд команды должен быть целым числом"
         )
 
-    if value < 0 or value > max_value:
+    if value < MIN_OPERAND or value > max_value:
         raise ValueError(
             "Операнд команды выходит за допустимый диапазон"
         )
@@ -140,11 +143,8 @@ def translate_command(command_data):
         )
 
     operand = command_data[operand_name]
-
-    validate_operand(
-        operand,
-        spec["max_value"],
-    )
+    max_value = max_value_for_bits(spec["bits"])
+    validate_operand(operand, max_value)
 
     return {
         "command": command_name,
@@ -160,14 +160,54 @@ def translate_program(commands):
     ]
 
 
-def print_internal(program):
-    print("Внутреннее представление:")
+def bit_mask(bits):
+    return (1 << bits) - 1
+
+
+def encode_command(command):
+    spec = COMMAND_SPECS[command["command"]]
+    opcode_mask = bit_mask(OPCODE_BITS)
+    operand_mask = bit_mask(spec["bits"])
+
+    opcode = command["A"] & opcode_mask
+    operand = command["B"] & operand_mask
+
+    machine_value = (
+        opcode
+        | (operand << OPCODE_BITS)
+    )
+
+    return machine_value.to_bytes(
+        INSTRUCTION_SIZE,
+        byteorder="little",
+    )
+
+
+def assemble_program(program):
+    return b"".join(
+        encode_command(command)
+        for command in program
+    )
+
+
+def write_binary(path, machine_code):
+    with open(path, "wb") as file:
+        file.write(machine_code)
+
+
+def format_bytes(machine_code):
+    return ", ".join(
+        f"0x{byte:02X}"
+        for byte in machine_code
+    )
+
+
+def print_test_bytes(program):
+    print("Машинный код:")
 
     for command in program:
-        print(
-            f"A={command['A']}, "
-            f"B={command['B']}"
-        )
+        encoded = encode_command(command)
+        print(format_bytes(encoded))
 
 
 def main():
@@ -176,15 +216,22 @@ def main():
 
     try:
         validate_args(args)
+        commands = load_yaml_program(args.source)
+        program = translate_program(commands)
+        machine_code = assemble_program(program)
 
-        commands = load_yaml_program(
-            args.source
+        write_binary(
+            args.output,
+            machine_code,
         )
 
-        program = translate_program(commands)
+        print(
+            f"Размер двоичного файла: "
+            f"{len(machine_code)} байт"
+        )
 
         if args.test_mode:
-            print_internal(program)
+            print_test_bytes(program)
 
     except ValueError as error:
         parser.error(str(error))
