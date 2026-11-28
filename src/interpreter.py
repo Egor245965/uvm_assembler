@@ -1,4 +1,3 @@
-
 import argparse
 import os
 import xml.etree.ElementTree
@@ -31,7 +30,6 @@ def create_parser():
     parser = argparse.ArgumentParser(
         description="Интерпретатор учебной виртуальной машины"
     )
-
     parser.add_argument(
         "--binary",
         required=True,
@@ -54,7 +52,6 @@ def create_parser():
         type=int,
         help="Конечный адрес дампа памяти",
     )
-
     return parser
 
 
@@ -107,7 +104,6 @@ def decode_instruction(machine_code):
         machine_code,
         byteorder="little",
     )
-
     opcode = machine_value & bit_mask(
         OPCODE_BITS
     )
@@ -118,7 +114,6 @@ def decode_instruction(machine_code):
         )
 
     operand_bits = ADDRESS_BITS
-
     if opcode == LOAD_CONST_OPCODE:
         operand_bits = CONST_BITS
 
@@ -145,10 +140,7 @@ def execute_instruction(
         return operand
 
     if command == "read_mem":
-        return data_memory.get(
-            operand,
-            0,
-        )
+        return data_memory.get(operand, 0)
 
     if command == "write_mem":
         data_memory[operand] = accumulator
@@ -171,11 +163,9 @@ def run_program(command_memory):
         machine_code = command_memory[
             offset:offset + INSTRUCTION_SIZE
         ]
-
         instruction = decode_instruction(
             machine_code
         )
-
         accumulator = execute_instruction(
             instruction,
             accumulator,
@@ -185,20 +175,15 @@ def run_program(command_memory):
     return data_memory, accumulator
 
 
-def write_memory_dump(
-    path,
+def create_memory_element(
     data_memory,
     start_address,
     end_address,
 ):
-    root = xml.etree.ElementTree.Element("memory")
-    root.set(
-        "start",
-        str(start_address),
-    )
-    root.set(
-        "end",
-        str(end_address),
+    root = xml.etree.ElementTree.Element(
+        "memory",
+        start=str(start_address),
+        end=str(end_address),
     )
 
     for address in range(
@@ -208,21 +193,29 @@ def write_memory_dump(
         cell = xml.etree.ElementTree.SubElement(
             root,
             "cell",
-        )
-        cell.set(
-            "address",
-            str(address),
+            address=str(address),
         )
         cell.text = str(
             data_memory.get(address, 0)
         )
 
-    tree = xml.etree.ElementTree.ElementTree(root)
-    xml.etree.ElementTree.indent(
-        tree,
-        space="  ",
+    return root
+
+
+def write_memory_dump(
+    path,
+    data_memory,
+    start_address,
+    end_address,
+):
+    root = create_memory_element(
+        data_memory,
+        start_address,
+        end_address,
     )
 
+    tree = xml.etree.ElementTree.ElementTree(root)
+    xml.etree.ElementTree.indent(tree, space="  ")
     tree.write(
         path,
         encoding="utf-8",
@@ -236,15 +229,12 @@ def main():
 
     try:
         validate_args(args)
-
         command_memory = read_binary(
             args.binary
         )
-
         data_memory, accumulator = run_program(
             command_memory
         )
-
         write_memory_dump(
             args.dump,
             data_memory,
@@ -252,9 +242,7 @@ def main():
             args.end_address,
         )
 
-        print(
-            "Выполнение программы завершено."
-        )
+        print("Выполнение программы завершено.")
         print(
             f"Значение аккумулятора: {accumulator}"
         )

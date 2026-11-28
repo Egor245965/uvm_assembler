@@ -424,6 +424,21 @@ class TestAssemblerStage2(unittest.TestCase):
         finally:
             os.remove(path)
 
+    def test_boolean_operand(self):
+        with self.assertRaises(ValueError):
+            validate_operand(
+                True,
+                MAX_CONST,
+            )
+
+    def test_non_string_command_name(self):
+        command = {
+            "command": [],
+            "address": 1,
+        }
+
+        with self.assertRaises(ValueError):
+            translate_command(command)
 
 if __name__ == "__main__":
     unittest.main()

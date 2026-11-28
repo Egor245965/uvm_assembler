@@ -1,4 +1,3 @@
-
 import os
 import tempfile
 import unittest
@@ -14,16 +13,58 @@ from src.interpreter import (
 from src.main import encode_command
 
 
+def make_command(command, opcode, operand):
+    return encode_command(
+        {
+            "command": command,
+            "A": opcode,
+            "B": operand,
+        }
+    )
+
+
+def build_copy_program(values):
+    program = []
+
+    for index, value in enumerate(values):
+        program.append(
+            make_command(
+                "load_const",
+                10,
+                value,
+            )
+        )
+        program.append(
+            make_command(
+                "write_mem",
+                16,
+                100 + index,
+            )
+        )
+
+    for index in range(len(values)):
+        program.append(
+            make_command(
+                "read_mem",
+                7,
+                100 + index,
+            )
+        )
+        program.append(
+            make_command(
+                "write_mem",
+                16,
+                200 + index,
+            )
+        )
+
+    return b"".join(program)
+
+
 class TestInterpreterStage3(unittest.TestCase):
     def test_decode_load_const(self):
         machine_code = bytes(
-            [
-                0x8A,
-                0x44,
-                0x00,
-                0x00,
-                0x00,
-            ]
+            [0x8A, 0x44, 0x00, 0x00, 0x00]
         )
 
         result = decode_instruction(machine_code)
@@ -34,13 +75,7 @@ class TestInterpreterStage3(unittest.TestCase):
 
     def test_decode_read_mem(self):
         machine_code = bytes(
-            [
-                0xC7,
-                0x5C,
-                0x00,
-                0x00,
-                0x00,
-            ]
+            [0xC7, 0x5C, 0x00, 0x00, 0x00]
         )
 
         result = decode_instruction(machine_code)
@@ -51,13 +86,7 @@ class TestInterpreterStage3(unittest.TestCase):
 
     def test_decode_write_mem(self):
         machine_code = bytes(
-            [
-                0xF0,
-                0x04,
-                0x00,
-                0x00,
-                0x00,
-            ]
+            [0xF0, 0x04, 0x00, 0x00, 0x00]
         )
 
         result = decode_instruction(machine_code)
@@ -68,13 +97,7 @@ class TestInterpreterStage3(unittest.TestCase):
 
     def test_decode_ge(self):
         machine_code = bytes(
-            [
-                0xA1,
-                0x7B,
-                0x00,
-                0x00,
-                0x00,
-            ]
+            [0xA1, 0x7B, 0x00, 0x00, 0x00]
         )
 
         result = decode_instruction(machine_code)
@@ -85,10 +108,7 @@ class TestInterpreterStage3(unittest.TestCase):
 
     def test_invalid_instruction_size(self):
         machine_code = bytes(
-            [
-                0x8A,
-                0x44,
-            ]
+            [0x8A, 0x44]
         )
 
         with self.assertRaises(ValueError):
@@ -96,13 +116,7 @@ class TestInterpreterStage3(unittest.TestCase):
 
     def test_unknown_opcode(self):
         machine_code = bytes(
-            [
-                0x1F,
-                0x00,
-                0x00,
-                0x00,
-                0x00,
-            ]
+            [0x1F, 0x00, 0x00, 0x00, 0x00]
         )
 
         with self.assertRaises(ValueError):
@@ -129,7 +143,6 @@ class TestInterpreterStage3(unittest.TestCase):
             "A": 7,
             "B": 100,
         }
-
         data_memory = {
             100: 42,
         }
@@ -163,7 +176,6 @@ class TestInterpreterStage3(unittest.TestCase):
             "A": 16,
             "B": 100,
         }
-
         data_memory = {}
 
         accumulator = execute_instruction(
@@ -172,14 +184,8 @@ class TestInterpreterStage3(unittest.TestCase):
             data_memory,
         )
 
-        self.assertEqual(
-            data_memory[100],
-            55,
-        )
-        self.assertEqual(
-            accumulator,
-            55,
-        )
+        self.assertEqual(data_memory[100], 55)
+        self.assertEqual(accumulator, 55)
 
     def test_ge_not_implemented_stage3(self):
         instruction = {
@@ -196,8 +202,6 @@ class TestInterpreterStage3(unittest.TestCase):
             )
 
     def test_copy_array_program(self):
-        program = []
-
         values = [
             15,
             28,
@@ -205,72 +209,24 @@ class TestInterpreterStage3(unittest.TestCase):
             54,
         ]
 
-        for index, value in enumerate(values):
-            program.append(
-                encode_command(
-                    {
-                        "command": "load_const",
-                        "A": 10,
-                        "B": value,
-                    }
-                )
-            )
-            program.append(
-                encode_command(
-                    {
-                        "command": "write_mem",
-                        "A": 16,
-                        "B": 100 + index,
-                    }
-                )
-            )
-
-        for index in range(len(values)):
-            program.append(
-                encode_command(
-                    {
-                        "command": "read_mem",
-                        "A": 7,
-                        "B": 100 + index,
-                    }
-                )
-            )
-            program.append(
-                encode_command(
-                    {
-                        "command": "write_mem",
-                        "A": 16,
-                        "B": 200 + index,
-                    }
-                )
-            )
-
-        command_memory = b"".join(program)
-
+        command_memory = build_copy_program(
+            values
+        )
         data_memory, accumulator = run_program(
             command_memory
         )
 
-        self.assertEqual(
-            [
-                data_memory[100],
-                data_memory[101],
-                data_memory[102],
-                data_memory[103],
-            ],
-            values,
-        )
+        source = [
+            data_memory[address]
+            for address in range(100, 104)
+        ]
+        target = [
+            data_memory[address]
+            for address in range(200, 204)
+        ]
 
-        self.assertEqual(
-            [
-                data_memory[200],
-                data_memory[201],
-                data_memory[202],
-                data_memory[203],
-            ],
-            values,
-        )
-
+        self.assertEqual(source, values)
+        self.assertEqual(target, values)
         self.assertEqual(accumulator, 54)
 
     def test_write_memory_dump(self):
@@ -293,42 +249,20 @@ class TestInterpreterStage3(unittest.TestCase):
                 102,
             )
 
-            tree = xml.etree.ElementTree.parse(path)
-            root = tree.getroot()
+            root = xml.etree.ElementTree.parse(path).getroot()
             cells = root.findall("cell")
 
-            self.assertEqual(
-                root.get("start"),
-                "100",
-            )
-            self.assertEqual(
-                root.get("end"),
-                "102",
-            )
-            self.assertEqual(
-                cells[0].text,
-                "15",
-            )
-            self.assertEqual(
-                cells[1].text,
-                "28",
-            )
-            self.assertEqual(
-                cells[2].text,
-                "0",
-            )
+            self.assertEqual(root.get("start"), "100")
+            self.assertEqual(root.get("end"), "102")
+            self.assertEqual(cells[0].text, "15")
+            self.assertEqual(cells[1].text, "28")
+            self.assertEqual(cells[2].text, "0")
         finally:
             os.remove(path)
 
     def test_read_binary(self):
         machine_code = bytes(
-            [
-                0x8A,
-                0x44,
-                0x00,
-                0x00,
-                0x00,
-            ]
+            [0x8A, 0x44, 0x00, 0x00, 0x00]
         )
 
         with tempfile.NamedTemporaryFile(
@@ -339,20 +273,13 @@ class TestInterpreterStage3(unittest.TestCase):
 
         try:
             result = read_binary(path)
-
-            self.assertEqual(
-                result,
-                machine_code,
-            )
+            self.assertEqual(result, machine_code)
         finally:
             os.remove(path)
 
     def test_invalid_binary_size(self):
         machine_code = bytes(
-            [
-                0x8A,
-                0x44,
-            ]
+            [0x8A, 0x44]
         )
 
         with tempfile.NamedTemporaryFile(

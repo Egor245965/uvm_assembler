@@ -110,7 +110,7 @@ def max_value_for_bits(bits):
 
 
 def validate_operand(value, max_value):
-    if not isinstance(value, int):
+    if type(value) is not int:
         raise ValueError(
             "Операнд команды должен быть целым числом"
         )
@@ -128,6 +128,12 @@ def translate_command(command_data):
         )
 
     command_name = command_data.get("command")
+
+    if not isinstance(command_name, str):
+        raise ValueError(
+            "Имя команды должно быть строкой"
+        )
+
     spec = COMMAND_SPECS.get(command_name)
 
     if spec is None:
